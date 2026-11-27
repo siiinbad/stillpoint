@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="overlay-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';">
+  <title>Stillpoint Overlay</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="prompt.js"></script>
+  <script defer src="display.js"></script>
+</head>
+<body class="overlay-window">
+  <main class="prompt-surface" aria-label="Overlay script">
+    <div class="prompt-text"></div>
+    <div class="guide" aria-hidden="true"><i></i><i></i></div>
+    <p class="empty-message">Add a script in Stillpoint.</p>
+  </main>
+  <div class="overlay-toolbar" role="group" aria-label="Overlay controls">
+    <div class="overlay-grip" title="Drag to move overlay">Stillpoint</div>
+    <button type="button" class="overlay-play" disabled>Play</button>
+    <button type="button" class="display-close overlay-close" aria-label="Close overlay" title="Close overlay (Esc)">×</button>
+  </div>
+</body>
+</html>

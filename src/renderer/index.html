@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';">
+  <title>Stillpoint Teleprompter</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="prompt.js"></script>
+  <script defer src="workspace.js"></script>
+</head>
+<body class="workspace">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor" stroke-linejoin="round"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></symbol>
+    <symbol id="restart-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
+    <symbol id="expand-icon" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="overlay-icon" viewBox="0 0 24 24"><rect x="8" y="4" width="13" height="11" rx="2"/><path d="M3 9v9a2 2 0 0 0 2 2h12"/></symbol>
+    <symbol id="keyboard-icon" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M6.5 9.5h1m4 0h1m4 0h1m-10.5 4h10"/></symbol>
+    <symbol id="folder-icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="save-icon" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="../assets/icon.png" width="34" height="34" alt="">
+      <h1>Stillpoint</h1>
+    </div>
+    <div class="top-actions">
+      <button id="shortcuts" type="button" class="button button-quiet" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
+        <svg class="icon"><use href="#keyboard-icon"/></svg>
+      </button>
+      <button id="overlay" type="button" class="button button-secondary" aria-controls="overlay-settings" aria-expanded="false">
+        <svg class="icon"><use href="#overlay-icon"/></svg><span>Open overlay</span>
+      </button>
+      <button id="present" type="button" class="button button-primary" aria-pressed="false">
+        <svg class="icon"><use href="#expand-icon"/></svg><span>Open presenter</span>
+      </button>
+    </div>
+  </header>
+
+  <section id="overlay-settings" class="card overlay-settings" aria-label="Overlay settings" hidden>
+    <div class="overlay-style" role="group" aria-label="Overlay background">
+      <label class="color-field">
+        Background
+        <input id="overlay-background-color" type="color" value="#000000" aria-label="Overlay background color">
+      </label>
+      <div class="overlay-opacity">
+        <label for="overlay-opacity">Opacity</label>
+        <input id="overlay-opacity" type="range" min="0" max="100" value="72" aria-label="Overlay background opacity">
+        <output id="overlay-opacity-value" for="overlay-opacity"></output>
+      </div>
+    </div>
+    <div class="overlay-style" role="group" aria-label="Overlay text">
+      <label class="color-field">
+        Text
+        <input id="overlay-text-color" type="color" value="#ffffff" aria-label="Overlay text color">
+      </label>
+      <div class="overlay-opacity">
+        <label for="overlay-text-opacity">Opacity</label>
+        <input id="overlay-text-opacity" type="range" min="0" max="100" value="100" aria-label="Overlay text opacity">
+        <output id="overlay-text-opacity-value" for="overlay-text-opacity"></output>
+      </div>
+    </div>
+    <div class="overlay-input-settings">
+      <label class="toggle-row overlay-click-through">
+        <span>Click-through</span><input id="overlay-click-through" type="checkbox" role="switch"><span class="toggle" aria-hidden="true"></span>
+      </label>
+      <p id="overlay-help" class="overlay-help" role="status"></p>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="card monitor" aria-labelledby="monitor-title">
+      <div class="card-heading monitor-heading">
+        <h2 id="monitor-title">Preview</h2>
+        <span id="playback-status" class="status"><span class="status-dot"></span><span id="status-text">Ready</span></span>
+      </div>
+
+      <div id="preview" class="prompt-surface" aria-label="Script preview" tabindex="0">
+        <div class="prompt-text"></div>
+        <div class="guide" aria-hidden="true"><i></i><i></i></div>
+        <p class="empty-message">Add a script to start reading.</p>
+      </div>
+
+      <div class="transport">
+        <div class="timeline">
+          <input id="progress" type="range" min="0" max="1000" value="0" aria-label="Script position">
+          <span id="timeline-time">00:00 / 00:00</span>
+        </div>
+        <div class="control-row">
+          <div class="playback-buttons">
+            <button type="button" id="play" class="button button-play">
+              <svg class="icon"><use id="play-icon-use" href="#play-icon"/></svg><span id="play-text">Play</span>
+            </button>
+            <button type="button" id="restart" class="button button-restart" title="Restart (Home)" aria-label="Restart">
+              <svg class="icon"><use href="#restart-icon"/></svg>
+            </button>
+          </div>
+          <div class="duration-control" role="group" aria-labelledby="duration-label">
+            <span id="duration-label">Scroll time</span>
+            <label class="duration-field">
+              <input id="duration-minutes" type="number" min="0" max="99" step="1" value="0" aria-label="Minutes">
+              <span aria-hidden="true">min</span>
+            </label>
+            <label class="duration-field">
+              <input id="duration-seconds" type="number" min="0" max="5999" step="1" value="35" aria-label="Seconds">
+              <span aria-hidden="true">sec</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Script and display settings">
+      <section class="card script-card" aria-labelledby="script-heading">
+        <div class="card-heading">
+          <h2 id="script-heading">Script</h2>
+          <div class="file-actions">
+            <button id="open" type="button" class="button button-quiet" title="Open a text or Markdown file">
+              <svg class="icon"><use href="#folder-icon"/></svg>Open
+            </button>
+            <button id="save" type="button" class="button button-quiet" title="Save a text file">
+              <svg class="icon"><use href="#save-icon"/></svg>Save
+            </button>
+          </div>
+        </div>
+
+        <div class="editor">
+          <input id="script-title" type="text" aria-label="Script title" maxlength="120" autocomplete="off" placeholder="Untitled script">
+          <textarea id="script" aria-label="Script text" placeholder="Type or paste your script…" spellcheck="false"></textarea>
+        </div>
+
+        <div class="script-meta">
+          <span id="word-count"></span><span id="save-status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card settings-card" aria-labelledby="settings-heading">
+        <div class="card-heading"><h2 id="settings-heading">Display</h2></div>
+
+        <div class="setting">
+          <label for="font-size">Text size</label>
+          <output id="font-size-value" for="font-size"></output>
+          <input id="font-size" type="range" min="24" max="110" value="58">
+        </div>
+
+        <div class="setting">
+          <label for="text-width">Text width</label>
+          <output id="text-width-value" for="text-width"></output>
+          <input id="text-width" type="range" min="45" max="90" value="78">
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-row">
+            <span>Reading guide</span><input id="reading-guide" type="checkbox" role="switch" checked><span class="toggle" aria-hidden="true"></span>
+          </label>
+          <label class="color-field guide-color">
+            Guide color
+            <input id="guide-color" type="color" value="#ffffff">
+          </label>
+          <label class="toggle-row">
+            <span>Mirror text</span><input id="mirror" type="checkbox" role="switch"><span class="toggle" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <dialog class="shortcut-dialog" id="shortcuts-dialog" aria-labelledby="shortcuts-heading">
+    <div class="card-heading">
+      <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+      <form method="dialog">
+        <button type="submit" class="button button-quiet" aria-label="Close shortcuts" autofocus>
+          <svg class="icon"><use href="#close-icon"/></svg>
+        </button>
+      </form>
+    </div>
+    <dl>
+      <div><dt>Play / pause</dt><dd><kbd>Space</kbd></dd></div>
+      <div><dt>Restart</dt><dd><kbd>Home</kbd></dd></div>
+      <div><dt>Move one line</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd></div>
+      <div><dt>Slower / faster (5 sec)</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+      <div><dt>Mirror text</dt><dd><kbd>M</kbd></dd></div>
+      <div><dt>Show reading guide</dt><dd><kbd>G</kbd></dd></div>
+      <div><dt>Open or close presenter</dt><dd><kbd>F</kbd></dd></div>
+      <div><dt>Exit presenter</dt><dd><kbd>Esc</kbd></dd></div>
+      <div><dt>Open script</dt><dd><kbd class="modifier">Ctrl</kbd> <kbd>O</kbd></dd></div>
+      <div><dt>Save script</dt><dd><kbd class="modifier">Ctrl</kbd> <kbd>S</kbd></dd></div>
+    </dl>
+  </dialog>
+</body>
+</html>
